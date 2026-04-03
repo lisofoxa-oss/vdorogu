@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Дорожный чемоданчик Лирры</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fdf6ee;--bg2:#faf0e2;
+  --pink:#e8859a;--pink-soft:#f5c6d0;--pink-bg:rgba(232,133,154,.08);
+  --teal:#5bb5a2;--teal-soft:#a8e0d4;--teal-bg:rgba(91,181,162,.08);
+  --gold:#d4a64e;--gold-soft:#f0d48a;
+  --violet:#9b8ec4;--violet-soft:#c8bfe0;
+  --coral:#e0906a;
+  --txt:#3d3229;--txt2:#7a6e62;--txt3:#b0a596;
+  --card:#fff;--card-shadow:rgba(60,45,30,.08);
+  --r:14px;
+}
+html,body{
+  width:100%;min-height:100vh;overflow-x:hidden;
+  background:var(--bg);color:var(--txt);
+  font-family:'Nunito',sans-serif;font-size:16px;
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* ===== HUB ===== */
+.hub{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;padding:30px 20px 40px;
+}
+.hub-title{
+  font-family:'Caveat',cursive;font-size:clamp(28px,7vw,40px);
+  font-weight:700;color:var(--pink);text-align:center;
+  margin-bottom:4px;
+}
+.hub-sub{font-size:14px;color:var(--txt2);text-align:center;margin-bottom:28px}
+.hub-cat{font-size:48px;margin-bottom:12px;animation:hubBounce 2s ease-in-out infinite}
+@keyframes hubBounce{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+
+.game-cards{display:flex;flex-direction:column;gap:16px;width:100%;max-width:380px}
+.game-card{
+  background:var(--card);border-radius:var(--r);
+  padding:20px;cursor:pointer;
+  box-shadow:0 2px 12px var(--card-shadow);
+  transition:all .3s ease;
+  display:flex;align-items:center;gap:16px;
+  border:2px solid transparent;
+}
+.game-card:active{transform:scale(.97)}
+.game-card:nth-child(1):hover,.game-card:nth-child(1):active{border-color:var(--pink-soft)}
+.game-card:nth-child(2):hover,.game-card:nth-child(2):active{border-color:var(--teal-soft)}
+.game-card:nth-child(3):hover,.game-card:nth-child(3):active{border-color:var(--gold-soft)}
+.gc-icon{font-size:36px;flex-shrink:0}
+.gc-info{flex:1}
+.gc-name{font-weight:800;font-size:17px;margin-bottom:2px}
+.gc-desc{font-size:13px;color:var(--txt2);line-height:1.4}
+.gc-best{font-size:12px;color:var(--txt3);margin-top:4px}
+
+/* ===== SHARED GAME UI ===== */
+.game-screen{display:none;min-height:100vh;flex-direction:column;padding:16px 16px 30px}
+.game-screen.active{display:flex}
+
+.top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;padding:0 2px;
+}
+.back-btn{
+  background:none;border:none;font-size:24px;cursor:pointer;
+  color:var(--txt2);padding:4px 8px;transition:color .2s;
+}
+.back-btn:hover{color:var(--txt)}
+.game-label{font-weight:800;font-size:15px;color:var(--txt)}
+.game-score{font-weight:700;font-size:15px;color:var(--pink)}
+
+/* ===== MEMORY GAME ===== */
+.mem-diff{display:flex;gap:8px;justify-content:center;margin-bottom:16px}
+.mem-diff button{
+  padding:8px 18px;border-radius:20px;border:2px solid var(--pink-soft);
+  background:transparent;font-family:'Nunito',sans-serif;font-weight:700;
+  font-size:13px;color:var(--pink);cursor:pointer;transition:all .3s;
+}
+.mem-diff button.active,.mem-diff button:active{
+  background:var(--pink);color:#fff;border-color:var(--pink);
+}
+.mem-grid{
+  display:grid;gap:8px;
+  justify-content:center;margin:0 auto;
+  max-width:340px;width:100%;
+}
+.mem-card{
+  aspect-ratio:1;border-radius:10px;cursor:pointer;
+  background:var(--pink);
+  display:flex;align-items:center;justify-content:center;
+  font-size:28px;
+  transition:transform .3s,background .3s;
+  transform-style:preserve-3d;
+  position:relative;
+}
+.mem-card.flipped,.mem-card.matched{background:var(--card);box-shadow:0 1px 6px var(--card-shadow)}
+.mem-card.matched{background:#fef9f3;border:2px solid var(--pink-soft)}
+.mem-card .mem-face{opacity:0;transition:opacity .2s}
+.mem-card.flipped .mem-face,.mem-card.matched .mem-face{opacity:1}
+.mem-card:not(.flipped):not(.matched) .mem-face{opacity:0}
+.mem-card:not(.flipped):not(.matched)::after{content:'🐾';position:absolute;font-size:20px;opacity:.5}
+.mem-card:active:not(.matched){transform:scale(.92)}
+.mem-stats{text-align:center;margin-top:14px;font-size:14px;color:var(--txt2)}
+.mem-stats span{font-weight:800;color:var(--pink)}
+
+/* ===== QUIZ GAME ===== */
+.quiz-progress{
+  height:6px;border-radius:3px;background:var(--bg2);
+  margin-bottom:16px;overflow:hidden;
+}
+.quiz-progress-fill{
+  height:100%;border-radius:3px;
+  background:linear-gradient(90deg,var(--teal),var(--teal-soft));
+  transition:width .4s ease;
+}
+.quiz-cat{font-size:12px;text-transform:uppercase;letter-spacing:2px;color:var(--txt3);font-weight:700;margin-bottom:8px;text-align:center}
+.quiz-q{
+  font-size:clamp(17px,4.5vw,21px);font-weight:700;
+  text-align:center;margin-bottom:20px;line-height:1.4;
+  min-height:60px;
+}
+.quiz-opts{display:flex;flex-direction:column;gap:10px}
+.quiz-opt{
+  padding:14px 18px;border-radius:12px;border:2px solid #e8e0d6;
+  background:var(--card);font-family:'Nunito',sans-serif;font-size:15px;
+  font-weight:600;cursor:pointer;transition:all .3s;text-align:left;
+  color:var(--txt);
+}
+.quiz-opt:active{transform:scale(.97)}
+.quiz-opt.correct{background:#d4f5e9;border-color:var(--teal);color:#1a6b5a}
+.quiz-opt.wrong{background:#fde0e0;border-color:#e07070;color:#a03030}
+.quiz-opt.disabled{pointer-events:none;opacity:.7}
+.quiz-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.quiz-lives{font-size:18px;letter-spacing:2px}
+.quiz-streak{font-size:13px;color:var(--gold);font-weight:700}
+.quiz-result{
+  text-align:center;padding:30px 20px;
+}
+.quiz-result-icon{font-size:56px;margin-bottom:16px}
+.quiz-result-title{font-family:'Caveat',cursive;font-size:30px;font-weight:700;color:var(--teal);margin-bottom:8px}
+.quiz-result-stat{font-size:14px;color:var(--txt2);margin-bottom:4px}
+.quiz-result-stat span{font-weight:800;color:var(--teal)}
+.quiz-again{
+  margin-top:20px;padding:12px 32px;border-radius:24px;
+  border:none;background:var(--teal);color:#fff;
+  font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;
+  cursor:pointer;transition:all .3s;
+}
+.quiz-again:active{transform:scale(.95)}
+
+/* ===== REACTION GAME ===== */
+.react-area{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;position:relative;min-height:400px;
+}
+.react-field{
+  width:100%;max-width:340px;aspect-ratio:3/4;
+  background:var(--bg2);border-radius:var(--r);
+  position:relative;overflow:hidden;
+  box-shadow:inset 0 2px 8px rgba(0,0,0,.04);
+}
+.react-target{
+  position:absolute;font-size:40px;cursor:pointer;
+  transition:transform .1s;
+  animation:reactPop .3s ease-out;
+}
+@keyframes reactPop{0%{transform:scale(0)}100%{transform:scale(1)}}
+.react-target:active{transform:scale(.8)}
+.react-miss{
+  position:absolute;font-size:20px;opacity:0;
+  animation:missAnim .6s ease-out forwards;pointer-events:none;
+}
+@keyframes missAnim{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-30px)}}
+.react-stats{
+  display:flex;gap:20px;justify-content:center;margin-top:14px;
+  font-size:14px;color:var(--txt2);
+}
+.react-stats span{font-weight:800;color:var(--gold)}
+.react-start{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:rgba(253,246,238,.9);border-radius:var(--r);z-index:5;
+}
+.react-start-icon{font-size:50px;margin-bottom:12px}
+.react-start-text{font-size:15px;color:var(--txt2);margin-bottom:16px;text-align:center;padding:0 20px}
+.react-go{
+  padding:12px 36px;border-radius:24px;border:none;
+  background:var(--gold);color:#fff;
+  font-family:'Nunito',sans-serif;font-size:16px;font-weight:700;
+  cursor:pointer;
+}
+.react-go:active{transform:scale(.95)}
+.react-time{font-size:20px;font-weight:800;color:var(--gold);text-align:center;margin-bottom:8px}
+.react-over{
+  position:absolute;inset:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  background:rgba(253,246,238,.92);border-radius:var(--r);z-index:5;
+}
+.react-over.visible{display:flex}
+.react-over-icon{font-size:50px;margin-bottom:12px}
+.react-over-score{font-family:'Caveat',cursive;font-size:32px;font-weight:700;color:var(--gold);margin-bottom:6px}
+.react-over-detail{font-size:14px;color:var(--txt2);margin-bottom:4px}
+
+@media(max-width:380px){
+  .hub{padding:24px 16px 30px}
+  .mem-card{font-size:24px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HUB ===== -->
+<div class="hub" id="hub">
+  <div class="hub-cat">&#128008;&#10024;</div>
+  <div class="hub-title">Дорожный чемоданчик</div>
+  <div class="hub-sub">Игры на дорогу для Лирры</div>
+  <div class="game-cards">
+    <div class="game-card" onclick="openGame('memory')">
+      <div class="gc-icon">&#129528;</div>
+      <div class="gc-info">
+        <div class="gc-name">Мемори с котиками</div>
+        <div class="gc-desc">Найди пары одинаковых карточек. Три уровня сложности!</div>
+        <div class="gc-best" id="mem-best"></div>
+      </div>
+    </div>
+    <div class="game-card" onclick="openGame('quiz')">
+      <div class="gc-icon">&#129300;</div>
+      <div class="gc-info">
+        <div class="gc-name">Кошачья викторина</div>
+        <div class="gc-desc">60 вопросов про котов, природу, науку и сказки</div>
+        <div class="gc-best" id="quiz-best"></div>
+      </div>
+    </div>
+    <div class="game-card" onclick="openGame('reaction')">
+      <div class="gc-icon">&#128062;</div>
+      <div class="gc-info">
+        <div class="gc-name">Ловкий котик</div>
+        <div class="gc-desc">Лови мышек на скорость! Не дай им убежать</div>
+        <div class="gc-best" id="react-best"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MEMORY ===== -->
+<div class="game-screen" id="game-memory">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHub()">&#8592;</button>
+    <div class="game-label">Мемори с котиками</div>
+    <div class="game-score" id="mem-moves">0 ходов</div>
+  </div>
+  <div class="mem-diff">
+    <button class="active" onclick="memStart(3,4,this)">Легко</button>
+    <button onclick="memStart(4,4,this)">Средне</button>
+    <button onclick="memStart(4,5,this)">Сложно</button>
+  </div>
+  <div class="mem-grid" id="mem-grid"></div>
+  <div class="mem-stats">Найдено: <span id="mem-found">0</span> / <span id="mem-total">0</span></div>
+</div>
+
+<!-- ===== QUIZ ===== -->
+<div class="game-screen" id="game-quiz">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHub()">&#8592;</button>
+    <div class="game-label">Викторина</div>
+    <div class="game-score" id="quiz-score">0</div>
+  </div>
+  <div id="quiz-game">
+    <div class="quiz-info">
+      <div class="quiz-lives" id="quiz-lives">&#10084;&#65039;&#10084;&#65039;&#10084;&#65039;</div>
+      <div class="quiz-streak" id="quiz-streak"></div>
+    </div>
+    <div class="quiz-progress"><div class="quiz-progress-fill" id="quiz-pf" style="width:0%"></div></div>
+    <div class="quiz-cat" id="quiz-category"></div>
+    <div class="quiz-q" id="quiz-question"></div>
+    <div class="quiz-opts" id="quiz-opts"></div>
+  </div>
+  <div class="quiz-result" id="quiz-result" style="display:none">
+    <div class="quiz-result-icon" id="qr-icon">&#127942;</div>
+    <div class="quiz-result-title" id="qr-title">Молодец!</div>
+    <div class="quiz-result-stat">Правильных: <span id="qr-correct">0</span> из <span id="qr-total">0</span></div>
+    <div class="quiz-result-stat">Лучшая серия: <span id="qr-streak">0</span> подряд</div>
+    <div class="quiz-result-stat">Очки: <span id="qr-score">0</span></div>
+    <button class="quiz-again" onclick="quizStart()">Ещё раз!</button>
+  </div>
+</div>
+
+<!-- ===== REACTION ===== -->
+<div class="game-screen" id="game-reaction">
+  <div class="top-bar">
+    <button class="back-btn" onclick="reactStop();goHub()">&#8592;</button>
+    <div class="game-label">Ловкий котик</div>
+    <div class="game-score" id="react-score-top">0</div>
+  </div>
+  <div class="react-time" id="react-timer">0:30</div>
+  <div class="react-area">
+    <div class="react-field" id="react-field">
+      <div class="react-start" id="react-start">
+        <div class="react-start-icon">&#128062;</div>
+        <div class="react-start-text">Лови мышек! У тебя 30 секунд. Не промахнись — за промах отнимается очко!</div>
+        <button class="react-go" onclick="reactStart()">Начать!</button>
+      </div>
+      <div class="react-over" id="react-over">
+        <div class="react-over-icon" id="ro-icon">&#128049;</div>
+        <div class="react-over-score" id="ro-score">0 мышек!</div>
+        <div class="react-over-detail" id="ro-detail"></div>
+        <button class="react-go" style="margin-top:16px" onclick="reactStart()">Ещё раз!</button>
+      </div>
+    </div>
+  </div>
+  <div class="react-stats">
+    Поймано: <span id="react-caught">0</span> &nbsp;&nbsp; Промахи: <span id="react-miss-n">0</span>
+  </div>
+</div>
+
+<script>
+// ========================================
+// HUB
+// ========================================
+function openGame(name){
+  document.getElementById('hub').style.display='none';
+  document.querySelectorAll('.game-screen').forEach(function(s){s.classList.remove('active')});
+  document.getElementById('game-'+name).classList.add('active');
+  if(name==='memory') memStart(3,4);
+  if(name==='quiz') quizStart();
+}
+function goHub(){
+  document.querySelectorAll('.game-screen').forEach(function(s){s.classList.remove('active')});
+  document.getElementById('hub').style.display='flex';
+  updateBests();
+}
+function updateBests(){
+  var mb=localStorage_safe_get('mem_best');
+  if(mb) document.getElementById('mem-best').textContent='Рекорд: '+mb+' ходов';
+  var qb=localStorage_safe_get('quiz_best');
+  if(qb) document.getElementById('quiz-best').textContent='Рекорд: '+qb+' очков';
+  var rb=localStorage_safe_get('react_best');
+  if(rb) document.getElementById('react-best').textContent='Рекорд: '+rb+' мышек';
+}
+// Safe localStorage wrapper
+var _store={};
+function localStorage_safe_get(k){try{return localStorage.getItem(k)}catch(e){return _store[k]||null}}
+function localStorage_safe_set(k,v){try{localStorage.setItem(k,v)}catch(e){_store[k]=v}}
+
+// ========================================
+// MEMORY GAME
+// ========================================
+var memEmojis=['&#128049;','&#128008;','&#128062;','&#128056;','&#129412;','&#128059;','&#129418;','&#128055;','&#128054;','&#129421;'];
+var memState={cards:[],flipped:[],moves:0,found:0,total:0,locked:false};
+
+function memStart(cols,rows,btn){
+  if(btn){
+    document.querySelectorAll('.mem-diff button').forEach(function(b){b.classList.remove('active')});
+    btn.classList.add('active');
+  }
+  var grid=document.getElementById('mem-grid');
+  var count=cols*rows;
+  var pairs=count/2;
+  memState={cards:[],flipped:[],moves:0,found:0,total:pairs,locked:false};
+  document.getElementById('mem-moves').textContent='0 ходов';
+  document.getElementById('mem-found').textContent='0';
+  document.getElementById('mem-total').textContent=pairs;
+  grid.style.gridTemplateColumns='repeat('+cols+',1fr)';
+
+  // Pick random emojis
+  var pool=memEmojis.slice();
+  shuffle(pool);
+  var chosen=pool.slice(0,pairs);
+  var deck=[];
+  for(var i=0;i<pairs;i++){deck.push(chosen[i]);deck.push(chosen[i])}
+  shuffle(deck);
+  memState.cards=deck;
+
+  grid.innerHTML='';
+  for(var j=0;j<deck.length;j++){
+    var card=document.createElement('div');
+    card.className='mem-card';
+    card.setAttribute('data-idx',j);
+    card.innerHTML='<span class="mem-face">'+deck[j]+'</span>';
+    card.addEventListener('click',memFlip);
+    grid.appendChild(card);
+  }
+}
+
+function memFlip(){
+  if(memState.locked) return;
+  var idx=parseInt(this.getAttribute('data-idx'));
+  if(this.classList.contains('flipped')||this.classList.contains('matched')) return;
+  if(memState.flipped.length>=2) return;
+
+  this.classList.add('flipped');
+  memState.flipped.push({idx:idx,el:this});
+
+  if(memState.flipped.length===2){
+    memState.moves++;
+    document.getElementById('mem-moves').textContent=memState.moves+' ходов';
+    memState.locked=true;
+    var a=memState.flipped[0],b=memState.flipped[1];
+
+    if(memState.cards[a.idx]===memState.cards[b.idx]){
+      setTimeout(function(){
+        a.el.classList.add('matched');
+        b.el.classList.add('matched');
+        memState.found++;
+        document.getElementById('mem-found').textContent=memState.found;
+        memState.flipped=[];
+        memState.locked=false;
+        if(memState.found===memState.total){
+          var best=localStorage_safe_get('mem_best');
+          if(!best||memState.moves<parseInt(best)){
+            localStorage_safe_set('mem_best',memState.moves);
+          }
+          setTimeout(function(){alert('&#127881; Ура! Все пары найдены за '+memState.moves+' ходов!')},300);
+        }
+      },400);
+    }else{
+      setTimeout(function(){
+        a.el.classList.remove('flipped');
+        b.el.classList.remove('flipped');
+        memState.flipped=[];
+        memState.locked=false;
+      },800);
+    }
+  }
+}
+
+// ========================================
+// QUIZ GAME
+// ========================================
+var quizQuestions=[
+  {cat:'Коты',q:'Сколько часов в сутки в среднем спит кошка?',opts:['8–10','12–16','18–20','4–6'],ans:1},
+  {cat:'Коты',q:'Какой орган чувств у кошек развит лучше всего?',opts:['Зрение','Слух','Обоняние','Вкус'],ans:1},
+  {cat:'Коты',q:'Как называется группа кошек?',opts:['Стая','Прайд','Клаудер','Стадо'],ans:2},
+  {cat:'Коты',q:'Сколько пальцев на передних лапах кошки?',opts:['4','5','3','6'],ans:1},
+  {cat:'Коты',q:'Правда ли, что кошки не различают сладкий вкус?',opts:['Правда','Неправда','Только дикие','Только котята'],ans:0},
+  {cat:'Коты',q:'Как называется «песня» кошки?',opts:['Рык','Мурлыканье','Лай','Трель'],ans:1},
+  {cat:'Коты',q:'Какая порода кошек самая крупная?',opts:['Персидская','Сиамская','Мейн-кун','Сфинкс'],ans:2},
+  {cat:'Коты',q:'Умеют ли кошки потеть?',opts:['Да, всем телом','Нет, совсем','Только через подушечки лап','Только через нос'],ans:2},
+  {cat:'Коты',q:'Правда ли, что все рыжие коты — самцы?',opts:['Правда','Неправда, но 80% — да','Неправда, 50/50','Только у диких'],ans:1},
+  {cat:'Коты',q:'Какой рекорд по длине прыжка кошки?',opts:['1 метр','2 метра','3 метра','6 метров'],ans:3},
+  {cat:'Природа',q:'Какое самое большое животное на Земле?',opts:['Африканский слон','Синий кит','Гигантский кальмар','Жираф'],ans:1},
+  {cat:'Природа',q:'Сколько лепестков у сирени обычно?',opts:['3','4','5','6'],ans:1},
+  {cat:'Природа',q:'Какая птица умеет летать задом наперёд?',opts:['Ворона','Колибри','Орёл','Попугай'],ans:1},
+  {cat:'Природа',q:'Какое дерево считается самым высоким в мире?',opts:['Дуб','Секвойя','Баобаб','Эвкалипт'],ans:1},
+  {cat:'Природа',q:'Правда ли, что дельфины спят с одним открытым глазом?',opts:['Правда','Неправда','Только детёныши','Только в неволе'],ans:0},
+  {cat:'Природа',q:'Какой цветок раскрывается только ночью?',opts:['Роза','Подсолнух','Лунный цветок','Ромашка'],ans:2},
+  {cat:'Природа',q:'Сколько сердец у осьминога?',opts:['1','2','3','4'],ans:2},
+  {cat:'Природа',q:'Какое животное никогда не пьёт воду?',opts:['Верблюд','Коала','Кенгуру','Панда'],ans:1},
+  {cat:'Природа',q:'Какая бабочка совершает самые длинные миграции?',opts:['Махаон','Монарх','Адмирал','Павлиний глаз'],ans:1},
+  {cat:'Природа',q:'Из чего сделана раковина улитки?',opts:['Из хитина','Из кератина','Из кальция','Из кремния'],ans:2},
+  {cat:'Наука',q:'Какая планета ближе всего к Солнцу?',opts:['Венера','Земля','Меркурий','Марс'],ans:2},
+  {cat:'Наука',q:'Из чего состоит Солнце?',opts:['Из лавы','Из водорода и гелия','Из железа','Из огня'],ans:1},
+  {cat:'Наука',q:'Что быстрее — свет или звук?',opts:['Звук','Свет','Одинаково','Зависит от погоды'],ans:1},
+  {cat:'Наука',q:'Сколько планет в Солнечной системе?',opts:['7','8','9','10'],ans:1},
+  {cat:'Наука',q:'Какой газ мы выдыхаем?',opts:['Кислород','Азот','Углекислый газ','Водород'],ans:2},
+  {cat:'Наука',q:'Что такое Н₂О?',opts:['Кислород','Водород','Вода','Соль'],ans:2},
+  {cat:'Наука',q:'Какая самая маленькая частица атома?',opts:['Протон','Нейтрон','Электрон','Кварк'],ans:3},
+  {cat:'Наука',q:'Сколько костей в теле взрослого человека?',opts:['106','206','306','156'],ans:1},
+  {cat:'Наука',q:'Какой элемент обозначается символом Au?',opts:['Серебро','Алюминий','Золото','Аргон'],ans:2},
+  {cat:'Наука',q:'Правда ли, что молния горячее Солнца?',opts:['Правда','Неправда','Одинаково','Иногда'],ans:0},
+  {cat:'Сказки',q:'Кто написал «Алису в Стране чудес»?',opts:['Братья Гримм','Льюис Кэрролл','Ганс Андерсен','Шарль Перро'],ans:1},
+  {cat:'Сказки',q:'Как звали мальчика из «Маленького принца»?',opts:['Принц','У него нет имени','Антуан','Лис'],ans:1},
+  {cat:'Сказки',q:'Кто написал «Чернильное сердце»?',opts:['Дж. К. Роулинг','Корнелия Функе','К. С. Льюис','Астрид Линдгрен'],ans:1},
+  {cat:'Сказки',q:'Как зовут кота из «Алисы в Стране чудес»?',opts:['Базилио','Чеширский кот','Матроскин','Кот в сапогах'],ans:1},
+  {cat:'Сказки',q:'Сколько гномов было у Белоснежки?',opts:['5','6','7','8'],ans:2},
+  {cat:'Сказки',q:'Кто жил в лампе в сказке «Алладин»?',opts:['Фея','Джинн','Дракон','Волшебник'],ans:1},
+  {cat:'Сказки',q:'Из чего была карета Золушки?',opts:['Из золота','Из хрусталя','Из тыквы','Из серебра'],ans:2},
+  {cat:'Сказки',q:'Какое слово нужно было собрать Каю из льдинок?',opts:['Любовь','Вечность','Дружба','Красота'],ans:1},
+  {cat:'Сказки',q:'Кто автор «Русалочки»?',opts:['Шарль Перро','Братья Гримм','Ганс Христиан Андерсен','Оскар Уайльд'],ans:2},
+  {cat:'Сказки',q:'Как зовут девочку с голубыми волосами?',opts:['Алиса','Мальвина','Пеппи','Герда'],ans:1},
+  {cat:'Мир',q:'Какая страна имеет форму сапога?',opts:['Испания','Греция','Италия','Португалия'],ans:2},
+  {cat:'Мир',q:'На каком континенте находится Болгария?',opts:['Азия','Африка','Европа','Австралия'],ans:2},
+  {cat:'Мир',q:'Какой океан самый большой?',opts:['Атлантический','Индийский','Тихий','Северный Ледовитый'],ans:2},
+  {cat:'Мир',q:'Столица Болгарии?',opts:['Бухарест','Белград','Варна','София'],ans:3},
+  {cat:'Мир',q:'Как называется самая длинная река в мире?',opts:['Амазонка','Нил','Миссисипи','Дунай'],ans:1},
+  {cat:'Мир',q:'В какой стране находится Эйфелева башня?',opts:['Англия','Италия','Франция','Германия'],ans:2},
+  {cat:'Мир',q:'Какое море омывает Болгарию?',opts:['Средиземное','Адриатическое','Чёрное','Эгейское'],ans:2},
+  {cat:'Мир',q:'Какая самая высокая гора в мире?',opts:['Монблан','Килиманджаро','Эверест','Эльбрус'],ans:2},
+  {cat:'Мир',q:'Сколько материков на Земле?',opts:['4','5','6','7'],ans:2},
+  {cat:'Мир',q:'В какой стране живут кенгуру?',opts:['Бразилия','Индия','Австралия','ЮАР'],ans:2},
+  {cat:'Разное',q:'Сколько цветов в радуге?',opts:['5','6','7','8'],ans:2},
+  {cat:'Разное',q:'Какой месяц самый короткий?',opts:['Январь','Февраль','Апрель','Июнь'],ans:1},
+  {cat:'Разное',q:'Как называется детёныш лошади?',opts:['Телёнок','Щенок','Жеребёнок','Ягнёнок'],ans:2},
+  {cat:'Разное',q:'Что измеряется в каратах?',opts:['Золото','Драгоценные камни','Серебро','Морковка'],ans:1},
+  {cat:'Разное',q:'Сколько струн у гитары?',opts:['4','5','6','8'],ans:2},
+  {cat:'Разное',q:'Какая нота идёт после «до»?',opts:['Ми','Ре','Фа','Соль'],ans:1},
+  {cat:'Разное',q:'Как называется японское искусство складывания бумаги?',opts:['Икебана','Оригами','Бонсай','Суши'],ans:1},
+  {cat:'Разное',q:'Какой формы Земля?',opts:['Круглая','Плоская','Геоид (сплюснутый шар)','Овальная'],ans:2},
+  {cat:'Разное',q:'Что такое теннисный «эйс»?',opts:['Двойная ошибка','Подача навылет','Удар слева','Сетка'],ans:1},
+  {cat:'Разное',q:'Сколько минут в одном часе?',opts:['30','60','90','100'],ans:1}
+];
+
+var qState={questions:[],idx:0,score:0,lives:3,streak:0,maxStreak:0,correct:0};
+
+function quizStart(){
+  var pool=quizQuestions.slice();
+  shuffle(pool);
+  qState={questions:pool.slice(0,20),idx:0,score:0,lives:3,streak:0,maxStreak:0,correct:0};
+  document.getElementById('quiz-game').style.display='block';
+  document.getElementById('quiz-result').style.display='none';
+  document.getElementById('quiz-score').textContent='0';
+  quizShow();
+}
+
+function quizShow(){
+  if(qState.idx>=qState.questions.length||qState.lives<=0){
+    quizEnd();return;
+  }
+  var q=qState.questions[qState.idx];
+  document.getElementById('quiz-category').textContent=q.cat;
+  document.getElementById('quiz-question').textContent=q.q;
+  document.getElementById('quiz-pf').style.width=((qState.idx/qState.questions.length)*100)+'%';
+  document.getElementById('quiz-lives').innerHTML='&#10084;&#65039;'.repeat(qState.lives)+'&#128420;'.repeat(3-qState.lives);
+  document.getElementById('quiz-streak').textContent=qState.streak>1?'&#128293; '+qState.streak+' подряд':'';
+
+  var optsEl=document.getElementById('quiz-opts');
+  optsEl.innerHTML='';
+  for(var i=0;i<q.opts.length;i++){
+    var btn=document.createElement('button');
+    btn.className='quiz-opt';
+    btn.textContent=q.opts[i];
+    btn.setAttribute('data-i',i);
+    btn.addEventListener('click',quizAnswer);
+    optsEl.appendChild(btn);
+  }
+}
+
+function quizAnswer(){
+  var chosen=parseInt(this.getAttribute('data-i'));
+  var q=qState.questions[qState.idx];
+  var btns=document.querySelectorAll('.quiz-opt');
+  btns.forEach(function(b){b.classList.add('disabled')});
+
+  if(chosen===q.ans){
+    this.classList.add('correct');
+    qState.streak++;
+    qState.correct++;
+    var bonus=qState.streak>1?qState.streak*5:10;
+    qState.score+=bonus;
+    if(qState.streak>qState.maxStreak) qState.maxStreak=qState.streak;
+  }else{
+    this.classList.add('wrong');
+    btns[q.ans].classList.add('correct');
+    qState.lives--;
+    qState.streak=0;
+  }
+  document.getElementById('quiz-score').textContent=qState.score;
+
+  setTimeout(function(){
+    qState.idx++;
+    quizShow();
+  },1200);
+}
+
+function quizEnd(){
+  document.getElementById('quiz-game').style.display='none';
+  document.getElementById('quiz-result').style.display='block';
+  document.getElementById('quiz-pf').style.width='100%';
+
+  var pct=Math.round((qState.correct/qState.questions.length)*100);
+  var icon=pct>=80?'&#127942;':pct>=50?'&#128566;':'&#128557;';
+  var title=pct>=80?'Потрясающе!':pct>=50?'Неплохо!':'Попробуй ещё!';
+
+  document.getElementById('qr-icon').innerHTML=icon;
+  document.getElementById('qr-title').textContent=title;
+  document.getElementById('qr-correct').textContent=qState.correct;
+  document.getElementById('qr-total').textContent=qState.questions.length;
+  document.getElementById('qr-streak').textContent=qState.maxStreak;
+  document.getElementById('qr-score').textContent=qState.score;
+
+  var best=localStorage_safe_get('quiz_best');
+  if(!best||qState.score>parseInt(best)){
+    localStorage_safe_set('quiz_best',qState.score);
+  }
+}
+
+// ========================================
+// REACTION GAME
+// ========================================
+var rState={score:0,misses:0,timer:null,spawnTimer:null,timeLeft:30,active:false};
+var rTargets=['&#128001;','&#128001;','&#128001;','&#128001;','&#128001;','&#129413;','&#128031;'];
+
+function reactStart(){
+  document.getElementById('react-start').style.display='none';
+  document.getElementById('react-over').classList.remove('visible');
+  rState={score:0,misses:0,timer:null,spawnTimer:null,timeLeft:30,active:true};
+  document.getElementById('react-caught').textContent='0';
+  document.getElementById('react-miss-n').textContent='0';
+  document.getElementById('react-score-top').textContent='0';
+  document.getElementById('react-timer').textContent='0:30';
+
+  // Remove old targets
+  document.querySelectorAll('.react-target,.react-miss').forEach(function(t){t.remove()});
+
+  // Start timer
+  rState.timer=setInterval(function(){
+    rState.timeLeft--;
+    var m=Math.floor(rState.timeLeft/60);
+    var s=rState.timeLeft%60;
+    document.getElementById('react-timer').textContent=m+':'+(s<10?'0':'')+s;
+    if(rState.timeLeft<=0){
+      reactStop();
+      reactEnd();
+    }
+  },1000);
+
+  // Start spawning
+  reactSpawn();
+}
+
+function reactSpawn(){
+  if(!rState.active) return;
+  var field=document.getElementById('react-field');
+  var fw=field.offsetWidth-50;
+  var fh=field.offsetHeight-50;
+  if(fw<10) fw=200;
+  if(fh<10) fh=300;
+
+  var target=document.createElement('div');
+  target.className='react-target';
+  target.innerHTML=rTargets[Math.floor(Math.random()*rTargets.length)];
+  target.style.left=(10+Math.random()*fw)+'px';
+  target.style.top=(10+Math.random()*fh)+'px';
+
+  // Lifetime: gets shorter as score increases
+  var lifetime=Math.max(600,2000-rState.score*40);
+
+  target.addEventListener('click',function(e){
+    e.stopPropagation();
+    rState.score++;
+    document.getElementById('react-caught').textContent=rState.score;
+    document.getElementById('react-score-top').textContent=rState.score;
+    this.textContent='&#10024;';
+    this.style.pointerEvents='none';
+    setTimeout(function(){target.remove()},200);
+  });
+
+  field.appendChild(target);
+
+  // Remove after lifetime
+  setTimeout(function(){
+    if(target.parentNode&&target.style.pointerEvents!=='none'){
+      // Missed!
+      rState.misses++;
+      document.getElementById('react-miss-n').textContent=rState.misses;
+      var miss=document.createElement('div');
+      miss.className='react-miss';
+      miss.textContent='&#10060;';
+      miss.style.left=target.style.left;
+      miss.style.top=target.style.top;
+      field.appendChild(miss);
+      setTimeout(function(){miss.remove()},600);
+      target.remove();
+    }
+  },lifetime);
+
+  // Next spawn
+  var interval=Math.max(300,1200-rState.score*30);
+  rState.spawnTimer=setTimeout(reactSpawn,interval);
+}
+
+function reactStop(){
+  rState.active=false;
+  if(rState.timer) clearInterval(rState.timer);
+  if(rState.spawnTimer) clearTimeout(rState.spawnTimer);
+  document.querySelectorAll('.react-target').forEach(function(t){t.remove()});
+}
+
+function reactEnd(){
+  var over=document.getElementById('react-over');
+  over.classList.add('visible');
+  var net=Math.max(0,rState.score-rState.misses);
+  document.getElementById('ro-score').textContent=rState.score+' мышек!';
+  document.getElementById('ro-detail').textContent='Промахов: '+rState.misses+' | Итого: '+net;
+  document.getElementById('ro-icon').innerHTML=rState.score>=20?'&#128571;':rState.score>=10?'&#128568;':'&#128566;';
+
+  var best=localStorage_safe_get('react_best');
+  if(!best||rState.score>parseInt(best)){
+    localStorage_safe_set('react_best',rState.score);
+  }
+}
+
+// Handle field miss clicks
+document.getElementById('react-field').addEventListener('click',function(e){
+  if(!rState.active) return;
+  if(e.target===this||e.target.className==='react-start'||e.target.className==='react-over') return;
+});
+
+// ========================================
+// UTILS
+// ========================================
+function shuffle(arr){
+  for(var i=arr.length-1;i>0;i--){
+    var j=Math.floor(Math.random()*(i+1));
+    var tmp=arr[i];arr[i]=arr[j];arr[j]=tmp;
+  }
+}
+
+// Init
+updateBests();
+</script>
+</body>
+</html>
